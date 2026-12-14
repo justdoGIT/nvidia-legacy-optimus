@@ -53,6 +53,12 @@ Sorted by driver version, then distro.
 |---|---|---|---|---|---|---|
 | Lenovo G580 | GeForce GT 635M (GF108) | 5.15.x | GNOME (Xorg) | ⚠️ Partial | ⭐ Reported | bbswitch fails on this ACPI; NVIDIA stays powered on. Rendering works. |
 
+### Void Linux (glibc, runit)
+
+| Laptop Model | GPU Name | Kernel | Desktop | Status | Confidence | Notes |
+|---|---|---|---|---|---|---|
+| Lenovo G500s | GeForce GT 720M (GF117M) | 7.3.7_1 | none (headless) | ⚠️ Partial | ⭐ Reported | Modules + userspace work: `nvidia-smi` reports 390.157 and 1985 MiB. No X/Bumblebee tested; boot persistence via `/etc/modules-load.d/nvidia.conf`, no DKMS. |
+
 ---
 
 ## Driver 470.xx

@@ -49,8 +49,59 @@ lspci | grep -iE "3D|VGA|Display" | grep -i nvidia
 | Lenovo G500 | GeForce GT 720M (GF117M) | 6.1.x | Debian 12 | ✅ Confirmed |
 | Lenovo G510 | GeForce GT 720M | 6.1.x | Debian 12 | ✅ Reported |
 | Lenovo G580 | GeForce GT 635M | 5.15.x | Ubuntu 22.04 | ⚠️ Partial |
+| Lenovo G500s | GeForce GT 720M (GF117M) | 7.3.7_1 | Void Linux (headless) | ✅ Confirmed (modules + userspace) |
 
 ---
+
+## Void Linux (headless, kernel 7.3)
+
+The Bumblebee stack above targets Debian with a display server. A headless
+Void node needs neither: the patched installer builds the four modules against
+the running kernel and the kernel's own module loader gives boot persistence.
+
+```bash
+# Build only: verify patches/B2SUMS, extract the vendor runfile, apply the
+# AUR 390.157 series, compile nvidia{,-modeset,-drm,-uvm}. Nothing outside
+# the work directory is modified.
+scripts/build-nvidia-390.157-kernel-7.3.sh --build-only \
+    --work-dir /var/tmp/nvidia-390.157-k7.3
+
+# Install from that work directory (root; no X, no OpenGL files, no DKMS).
+sudo scripts/build-nvidia-390.157-kernel-7.3.sh --install \
+    --work-dir /var/tmp/nvidia-390.157-k7.3
+```
+
+The installer runs as:
+
+```bash
+MAKEFLAGS=-j2 ./nvidia-installer --silent --no-questions --accept-license \
+    --no-x-check --no-nouveau-check --no-opengl-files \
+    --kernel-source-path=/usr/src/linux-headers-$(uname -r)
+```
+
+Boot persistence is `/etc/modules-load.d/nvidia.conf` containing `nvidia`:
+
+```bash
+echo nvidia | sudo tee /etc/modules-load.d/nvidia.conf
+```
+
+Void's `/etc/runit/core-services/02-kmods.sh` runs `modules-load` at boot, so
+the module and its dependencies load before any consumer starts. There is no
+`nvidia-persistenced` unit and no DKMS record to rebuild on a kernel upgrade;
+rebuild the modules with the same script afterwards.
+
+Verify the boot path without rebooting:
+
+```bash
+sudo modprobe -r nvidia_drm nvidia_modeset nvidia_uvm nvidia
+sudo /usr/bin/modules-load     # loads every file in /etc/modules-load.d
+lsmod | grep '^nvidia'
+nvidia-smi -L
+```
+
+Keep the installer work directory: `sudo nvidia-uninstall` from it is the
+rollback path. `patches/B2SUMS` pins the patch series (`b2sum -c`); never edit
+patches in place, re-derive the series from the AUR package if a file changes.
 
 ## Prerequisites
 
